@@ -1,0 +1,1473 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PT Santapan Nusantara Retail — Customer Analytics</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --bg: #FAF8F5;
+      --fg: #1E293B;
+      --wine-dark: #4A1228;
+      --wine: #6B1D3A;
+      --wine-light: #87264A;
+      --gold: #E09F3E;
+      --champagne: #F6E6C9;
+      --teal: #2A6F68;
+      --amber: #D97724;
+      --blue: #2B6CB0;
+      --border: #EAE3D9;
+      --header-bg: #F6F2EC;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg);
+      color: var(--fg);
+      font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      overflow-x: hidden;
+    }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+
+    /* Top Navbar matching bslib R Shiny */
+    .navbar-snr {
+      background: linear-gradient(135deg, #4A1228 0%, #6B1D3A 60%, #87264A 100%);
+      box-shadow: 0 3px 12px rgba(74, 18, 40, 0.22);
+      border-bottom: 3px solid #E09F3E;
+    }
+    .nav-pill {
+      color: rgba(255, 255, 255, 0.84);
+      font-weight: 500;
+      border-radius: 8px;
+      padding: 7px 14px;
+      font-size: 0.88rem;
+      transition: all 0.2s ease;
+      white-space: nowrap;
+      cursor: pointer;
+      border: none;
+      background: transparent;
+    }
+    .nav-pill:hover {
+      color: #FFFFFF;
+      background-color: rgba(255, 255, 255, 0.12);
+    }
+    .nav-pill.active {
+      color: #4A1228;
+      background-color: #F6E6C9;
+      font-weight: 700;
+    }
+
+    /* Sidebar Layout */
+    .app-shell {
+      display: flex;
+      min-height: calc(100vh - 64px);
+      position: relative;
+    }
+    .sidebar-snr {
+      width: 275px;
+      min-width: 275px;
+      background-color: #FFFFFF;
+      border-right: 1px solid #EAE3D9;
+      box-shadow: 2px 0 10px rgba(30, 41, 59, 0.03);
+      padding: 18px 16px 24px 16px;
+      transition: margin-left 0.25s ease, transform 0.25s ease;
+      position: relative;
+      z-index: 30;
+    }
+    .sidebar-snr.collapsed {
+      margin-left: -275px;
+    }
+    .sidebar-toggle-btn {
+      position: absolute;
+      right: -28px;
+      top: 14px;
+      width: 28px;
+      height: 32px;
+      background: #FFFFFF;
+      border: 1px solid #EAE3D9;
+      border-left: none;
+      border-radius: 0 8px 8px 0;
+      box-shadow: 2px 2px 6px rgba(30, 41, 59, 0.08);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      color: #6B1D3A;
+      font-weight: 700;
+      z-index: 35;
+    }
+    .sidebar-toggle-btn:hover { background: #F6F2EC; }
+
+    .sidebar-label {
+      display: block;
+      font-weight: 600;
+      color: #4A1228;
+      font-size: 0.85rem;
+      margin-bottom: 5px;
+    }
+    .sidebar-select {
+      width: 100%;
+      padding: 7px 10px;
+      border: 1px solid #D6CEC3;
+      border-radius: 6px;
+      background-color: #FFFFFF;
+      color: #1E293B;
+      font-size: 0.86rem;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    .sidebar-select:focus {
+      border-color: #6B1D3A;
+      box-shadow: 0 0 0 3px rgba(107, 29, 58, 0.14);
+    }
+
+    /* Dual-Handle Range Slider matching ionRangeSlider */
+    .dual-slider-wrap {
+      position: relative;
+      padding-top: 28px;
+      padding-bottom: 20px;
+      user-select: none;
+    }
+    .slider-track {
+      position: relative;
+      height: 6px;
+      background: #E2E8F0;
+      border-radius: 999px;
+    }
+    .slider-fill {
+      position: absolute;
+      height: 100%;
+      background: #6B1D3A;
+      border-radius: 999px;
+    }
+    .slider-thumb {
+      position: absolute;
+      top: 50%;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #6B1D3A;
+      border: 2.5px solid #FFFFFF;
+      box-shadow: 0 2px 5px rgba(74, 18, 40, 0.35);
+      transform: translate(-50%, -50%);
+      cursor: grab;
+      touch-action: none;
+      z-index: 4;
+    }
+    .slider-thumb:active { cursor: grabbing; transform: translate(-50%, -50%) scale(1.1); }
+    .slider-pill {
+      position: absolute;
+      top: 0;
+      transform: translateX(-50%);
+      background: #6B1D3A;
+      color: #FFFFFF;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 4px;
+      white-space: nowrap;
+      pointer-events: none;
+      font-variant-numeric: tabular-nums;
+    }
+    .slider-ticks {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 10px;
+      font-size: 0.68rem;
+      color: #64748B;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Main Content Area */
+    .main-snr {
+      flex: 1;
+      min-width: 0;
+      padding: 20px 22px 32px 28px;
+    }
+
+    /* Gradient KPI Boxes */
+    .kpi-box {
+      border: none;
+      border-radius: 12px;
+      color: #FFFFFF;
+      padding: 18px 20px;
+      box-shadow: 0 6px 16px rgba(30, 41, 59, 0.12);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      min-height: 108px;
+    }
+    .kpi-wine  { background: linear-gradient(135deg, #581630 0%, #852448 100%); }
+    .kpi-teal  { background: linear-gradient(135deg, #1E5650 0%, #2E8077 100%); }
+    .kpi-amber { background: linear-gradient(135deg, #B85D19 0%, #E08234 100%); }
+    .kpi-blue  { background: linear-gradient(135deg, #1E4E8C 0%, #3174C4 100%); }
+    .kpi-title {
+      color: rgba(255, 255, 255, 0.88);
+      font-weight: 600;
+      text-transform: uppercase;
+      font-size: 0.74rem;
+      letter-spacing: 0.5px;
+      margin-bottom: 6px;
+    }
+    .kpi-value {
+      color: #FFFFFF;
+      font-weight: 800;
+      font-size: 2.05rem;
+      line-height: 1.1;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Chart Cards */
+    .card-snr {
+      background: #FFFFFF;
+      border: 1px solid #EAE3D9;
+      border-radius: 12px;
+      box-shadow: 0 4px 14px rgba(30, 41, 59, 0.04);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .card-header-snr {
+      background-color: #F6F2EC;
+      border-bottom: 1px solid #EAE3D9;
+      color: #3B1223;
+      font-weight: 700;
+      font-size: 0.92rem;
+      padding: 11px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .expand-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      color: #6B1D3A;
+      border-radius: 6px;
+      padding: 3px 6px;
+      cursor: pointer;
+      font-size: 0.95rem;
+      line-height: 1;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .expand-btn:hover {
+      background: #EAE3D9;
+      border-color: #D6CEC3;
+    }
+    .card-body-snr {
+      padding: 12px 14px 14px 14px;
+      position: relative;
+      flex: 1;
+    }
+
+    .tab-panel { display: none; animation: fadeIn 0.2s ease; }
+    .tab-panel.active { display: block; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Floating Tooltip */
+    #tooltip {
+      position: fixed;
+      z-index: 1000;
+      pointer-events: none;
+      background: rgba(30, 41, 59, 0.95);
+      color: #FFFFFF;
+      font-size: 0.78rem;
+      line-height: 1.45;
+      padding: 8px 11px;
+      border-radius: 8px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.22);
+      border-left: 3px solid #E09F3E;
+      max-width: 280px;
+      opacity: 0;
+      transition: opacity 0.1s ease;
+    }
+    #tooltip.show { opacity: 1; }
+
+    /* Fullscreen Modal */
+    #fsModal {
+      position: fixed;
+      inset: 0;
+      z-index: 900;
+      background: rgba(15, 23, 42, 0.65);
+      backdrop-filter: blur(2px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    #fsModal.open { display: flex; }
+    .fs-modal-inner {
+      background: #FFFFFF;
+      border-radius: 14px;
+      width: min(1220px, 96vw);
+      max-height: 92vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+      border: 1px solid #EAE3D9;
+    }
+
+    /* Empty state message matching validate(need(...)) */
+    .empty-msg {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 260px;
+      color: #64748B;
+      font-size: 0.92rem;
+      font-style: italic;
+      text-align: center;
+      padding: 20px;
+    }
+
+    @media (max-width: 900px) {
+      .sidebar-snr {
+        position: fixed;
+        top: 64px;
+        bottom: 0;
+        left: 0;
+        overflow-y: auto;
+        transform: translateX(0);
+        margin-left: 0 !important;
+      }
+      .sidebar-snr.collapsed {
+        transform: translateX(-100%);
+      }
+      .main-snr { padding: 16px 14px 28px 14px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ==================== TOP NAVBAR ==================== -->
+  <header class="navbar-snr sticky top-0 z-50">
+    <div class="px-4 sm:px-6 min-h-[60px] flex flex-wrap items-center justify-between gap-2 py-2">
+      <div class="text-white font-bold text-[1.05rem] sm:text-[1.12rem] tracking-[0.2px] flex items-center gap-2">
+        <span>PT Santapan Nusantara Retail — Customer Analytics</span>
+      </div>
+      <nav class="flex items-center gap-1 overflow-x-auto max-w-full" aria-label="Navigasi Dashboard">
+        <button type="button" class="nav-pill active" data-tab="overview">Overview (People &amp; Product)</button>
+        <button type="button" class="nav-pill" data-tab="promotion">Promotion (Kampanye)</button>
+        <button type="button" class="nav-pill" data-tab="place">Place (Kanal Pembelian)</button>
+        <button type="button" class="nav-pill" data-tab="catatan">Catatan &amp; Insight Kausalitas</button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ==================== APP SHELL ==================== -->
+  <div class="app-shell">
+
+    <!-- Collapsible Left Sidebar -->
+    <aside id="sidebar" class="sidebar-snr">
+      <button type="button" id="sidebarToggle" class="sidebar-toggle-btn" title="Tampilkan / Sembunyikan Filter" aria-label="Toggle Sidebar">‹</button>
+
+      <div style="background:#F6F2EC;border-left:4px solid #6B1D3A;border-radius:6px;padding:8px 12px;margin-bottom:14px;">
+        <strong style="color:#4A1228;font-size:0.9rem;">Filter Eksplorasi 4P</strong>
+      </div>
+
+      <div class="space-y-3.5">
+        <div>
+          <label for="fSegmen" class="sidebar-label">Segmen Pelanggan</label>
+          <select id="fSegmen" class="sidebar-select">
+            <option value="ALL">Semua</option>
+            <option value="0">1. VIP Affluent (Tanpa Anak)</option>
+            <option value="1">2. High-Value Family (Punya Anak)</option>
+            <option value="2">3. Mid-Tier Potential</option>
+            <option value="3">4. Budget / Low-Spending</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="fEdu" class="sidebar-label">Tingkat Pendidikan</label>
+          <select id="fEdu" class="sidebar-select">
+            <option value="ALL">Semua</option>
+            <option value="0">Basic</option>
+            <option value="1">Graduation</option>
+            <option value="2">Master</option>
+            <option value="3">PhD</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="fMarital" class="sidebar-label">Status Pernikahan</label>
+          <select id="fMarital" class="sidebar-select">
+            <option value="ALL">Semua</option>
+            <option value="0">Divorced</option>
+            <option value="1">Married</option>
+            <option value="2">Single</option>
+            <option value="3">Together</option>
+            <option value="4">Widow</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="fChildren" class="sidebar-label">Status Anak di Rumah</label>
+          <select id="fChildren" class="sidebar-select">
+            <option value="ALL">Semua</option>
+            <option value="1">Punya Anak</option>
+            <option value="0">Tanpa Anak</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="fChannel" class="sidebar-label">Kanal Pembelian Utama</label>
+          <select id="fChannel" class="sidebar-select">
+            <option value="ALL">Semua</option>
+            <option value="1">Katalog</option>
+            <option value="0">Situs Web</option>
+            <option value="3">Tidak Ada Transaksi</option>
+            <option value="2">Toko Fisik</option>
+          </select>
+        </div>
+
+        <div class="pt-1">
+          <label class="sidebar-label">Rentang Pendapatan (Income)</label>
+          <div class="dual-slider-wrap" id="incomeSlider">
+            <div class="slider-pill" id="pillMin">1.730</div>
+            <div class="slider-pill" id="pillMax">162.397</div>
+            <div class="slider-track" id="sliderTrack">
+              <div class="slider-fill" id="sliderFill"></div>
+              <div class="slider-thumb" id="thumbMin" role="slider" aria-label="Pendapatan minimum" tabindex="0"></div>
+              <div class="slider-thumb" id="thumbMax" role="slider" aria-label="Pendapatan maksimum" tabindex="0"></div>
+            </div>
+            <div class="slider-ticks">
+              <span>1.730</span>
+              <span>41.900</span>
+              <span>82.060</span>
+              <span>122.230</span>
+              <span>162.397</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between pt-1">
+          <button type="button" id="btnReset" class="hidden text-xs font-semibold text-[#6B1D3A] underline hover:text-[#4A1228] cursor-pointer">
+            Reset Filter
+          </button>
+        </div>
+
+        <p style="font-size:0.8rem;color:#64748B;line-height:1.45;margin-top:4px;">
+          Seluruh KPI dan grafik diperbarui otomatis mengikuti filter aktif.
+        </p>
+      </div>
+    </aside>
+
+    <!-- Main Dashboard Content -->
+    <main class="main-snr space-y-4">
+
+      <!-- ==================== TAB 1: OVERVIEW (PEOPLE & PRODUCT) ==================== -->
+      <section id="tab-overview" class="tab-panel active space-y-4">
+        <!-- 4 Gradient KPI Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+          <div class="kpi-box kpi-wine">
+            <div class="kpi-title">Total Pelanggan</div>
+            <div class="kpi-value" id="kpiPelanggan">2.226</div>
+          </div>
+          <div class="kpi-box kpi-teal">
+            <div class="kpi-title">Total Nilai Belanja</div>
+            <div class="kpi-value" id="kpiTotalSpending">1.347.498</div>
+          </div>
+          <div class="kpi-box kpi-amber">
+            <div class="kpi-title">Median Belanja / Orang</div>
+            <div class="kpi-value" id="kpiMedianSpending">396</div>
+          </div>
+          <div class="kpi-box kpi-blue">
+            <div class="kpi-title">Response Rate Terakhir</div>
+            <div class="kpi-value" id="kpiResponseRate">14,9%</div>
+          </div>
+        </div>
+
+        <!-- Row 2: PB1 Segmen & PB2 Proporsi Produk -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <article class="card-snr">
+            <div class="card-header-snr">
+              <span>PB1 — Jumlah Pelanggan &amp; Kontribusi Omzet per Segmen</span>
+              <button type="button" class="expand-btn" onclick="openFullscreen('plot_segmen', 'PB1 — Jumlah Pelanggan & Kontribusi Omzet per Segmen')" title="Perbesar">⛶</button>
+            </div>
+            <div class="card-body-snr">
+              <div id="plot_segmen" class="w-full" style="min-height:330px;"></div>
+            </div>
+          </article>
+
+          <article class="card-snr">
+            <div class="card-header-snr">
+              <span>PB2 — Proporsi Belanja Kategori Produk per Segmen</span>
+              <button type="button" class="expand-btn" onclick="openFullscreen('plot_produk_segmen', 'PB2 — Proporsi Belanja Kategori Produk per Segmen')" title="Perbesar">⛶</button>
+            </div>
+            <div class="card-body-snr">
+              <div id="plot_produk_segmen" class="w-full" style="min-height:330px;"></div>
+            </div>
+          </article>
+        </div>
+
+        <!-- Row 3: PB1 Income vs Total Spending -->
+        <article class="card-snr">
+          <div class="card-header-snr">
+            <span>PB1 — Hubungan Pendapatan (Income) dengan Total Belanja menurut Status Anak (Data Income Asli)</span>
+            <button type="button" class="expand-btn" onclick="openFullscreen('plot_income_spending', 'PB1 — Hubungan Pendapatan (Income) dengan Total Belanja menurut Status Anak (Data Income Asli)')" title="Perbesar">⛶</button>
+          </div>
+          <div class="card-body-snr">
+            <div id="plot_income_spending" class="w-full" style="min-height:380px;"></div>
+          </div>
+        </article>
+      </section>
+
+      <!-- ==================== TAB 2: PROMOTION (KAMPANYE) ==================== -->
+      <section id="tab-promotion" class="tab-panel space-y-4">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <article class="card-snr">
+            <div class="card-header-snr">
+              <span>PB3 — Tingkat Penerimaan (Response Rate) Tiap Kampanye</span>
+              <button type="button" class="expand-btn" onclick="openFullscreen('plot_cmp_rate', 'PB3 — Tingkat Penerimaan (Response Rate) Tiap Kampanye')" title="Perbesar">⛶</button>
+            </div>
+            <div class="card-body-snr">
+              <div id="plot_cmp_rate" class="w-full" style="min-height:340px;"></div>
+            </div>
+          </article>
+
+          <article class="card-snr">
+            <div class="card-header-snr">
+              <span>PB3 — Tingkat Respons Kampanye Terakhir menurut Jumlah Anak/Remaja</span>
+              <button type="button" class="expand-btn" onclick="openFullscreen('plot_promo_anak', 'PB3 — Tingkat Respons Kampanye Terakhir menurut Jumlah Anak/Remaja')" title="Perbesar">⛶</button>
+            </div>
+            <div class="card-body-snr">
+              <div id="plot_promo_anak" class="w-full" style="min-height:340px;"></div>
+            </div>
+          </article>
+        </div>
+
+        <article class="card-snr">
+          <div class="card-header-snr">
+            <span>PB3 — Perbandingan Total Belanja &amp; Pendapatan berdasarkan Jumlah Kampanye Diterima (Cek Confounder)</span>
+            <button type="button" class="expand-btn" onclick="openFullscreen('plot_promo_spending', 'PB3 — Perbandingan Total Belanja & Pendapatan berdasarkan Jumlah Kampanye Diterima (Cek Confounder)')" title="Perbesar">⛶</button>
+          </div>
+          <div class="card-body-snr">
+            <div id="plot_promo_spending" class="w-full" style="min-height:380px;"></div>
+          </div>
+        </article>
+      </section>
+
+      <!-- ==================== TAB 3: PLACE (KANAL PEMBELIAN) ==================== -->
+      <section id="tab-place" class="tab-panel space-y-4">
+        <article class="card-snr">
+          <div class="card-header-snr">
+            <span>PB4 — Hubungan Frekuensi Transaksi per Kanal (Web, Katalog, Toko) dengan Total Belanja</span>
+            <button type="button" class="expand-btn" onclick="openFullscreen('plot_kanal_spending', 'PB4 — Hubungan Frekuensi Transaksi per Kanal (Web, Katalog, Toko) dengan Total Belanja')" title="Perbesar">⛶</button>
+          </div>
+          <div class="card-body-snr">
+            <div id="plot_kanal_spending" class="w-full" style="min-height:360px;"></div>
+          </div>
+        </article>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <article class="card-snr">
+            <div class="card-header-snr">
+              <span>PB4 — Kunjungan Situs Web Bulanan vs. Pendapatan (Income)</span>
+              <button type="button" class="expand-btn" onclick="openFullscreen('plot_web_income', 'PB4 — Kunjungan Situs Web Bulanan vs. Pendapatan (Income)')" title="Perbesar">⛶</button>
+            </div>
+            <div class="card-body-snr">
+              <div id="plot_web_income" class="w-full" style="min-height:340px;"></div>
+            </div>
+          </article>
+
+          <article class="card-snr">
+            <div class="card-header-snr">
+              <span>PB4 — Komposisi Kanal Pembelian Utama per Segmen Pelanggan</span>
+              <button type="button" class="expand-btn" onclick="openFullscreen('plot_kanal_segmen', 'PB4 — Komposisi Kanal Pembelian Utama per Segmen Pelanggan')" title="Perbesar">⛶</button>
+            </div>
+            <div class="card-body-snr">
+              <div id="plot_kanal_segmen" class="w-full" style="min-height:340px;"></div>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 4: CATATAN & INSIGHT KAUSALITAS ==================== -->
+      <section id="tab-catatan" class="tab-panel">
+        <article class="card-snr">
+          <div class="card-header-snr">
+            <span>Dokumentasi Metodologi, Confounder &amp; Keterbatasan Analisis</span>
+          </div>
+          <div class="card-body-snr space-y-5 p-6 text-sm leading-relaxed text-slate-700">
+            <div>
+              <h5 class="text-base font-bold mb-2" style="color:#6B1D3A;">1. Definisi KPI &amp; Segmentasi</h5>
+              <ul class="list-disc pl-5 space-y-1.5">
+                <li><strong>Total Pelanggan</strong> = pelanggan unik hasil pembersihan ketat &amp; deduplikasi (<strong>N = 2.226</strong> sebelum filter; <strong>16</strong> baris anomali/duplikat dihapus dari 2.242 baris mentah — berbeda dari versi draf 2.239 yang masih menahan 13 baris anomali bertanda flag).</li>
+                <li><strong>Total Nilai Belanja</strong> = akumulasi pengeluaran 6 kategori produk (<em>Wines</em>, <em>Meat</em>, <em>Gold</em>, <em>Fish</em>, <em>Sweets</em>, <em>Fruits</em>) selama 2 tahun (<strong>1.347.498</strong>).</li>
+                <li><strong>Response Rate Terakhir</strong> = persentase pelanggan dengan <code>Response = 1</code> pada kampanye pemasaran terakhir (<strong>331 / 2.226 = 14,9%</strong>).</li>
+                <li><strong>Segmentasi kuartil</strong>: menggunakan <strong>Q75 = 1.044,75</strong> dan <strong>Q50 = 396</strong> dipadukan dengan <code>Has_Children</code>:
+                  <ul class="list-disc pl-5 mt-1 space-y-0.5 text-slate-600">
+                    <li><em>1. VIP Affluent (Tanpa Anak)</em>: n = 372 (43,0% omzet)</li>
+                    <li><em>2. High-Value Family (Punya Anak)</em>: n = 185 (18,6% omzet)</li>
+                    <li><em>3. Mid-Tier Potential</em>: n = 558 (29,3% omzet)</li>
+                    <li><em>4. Budget / Low-Spending</em>: n = 1.111 (9,2% omzet)</li>
+                  </ul>
+                </li>
+              </ul>
+            </div>
+
+            <div>
+              <h5 class="text-base font-bold mb-2" style="color:#2A6F68;">2. Analisis Korelasi vs. Kausalitas &amp; Variabel Pengganggu (Confounder)</h5>
+              <ul class="list-disc pl-5 space-y-1.5">
+                <li><strong>Korelasi Kuat Income–Spending (r = 0,792 pada n = 2.201 data Income asli)</strong>: Pelanggan <em>Tanpa Anak</em> (r = 0,751, n = 628) maupun <em>Punya Anak</em> (r = 0,742, n = 1.573) sama-sama menunjukkan kenaikan belanja tajam seiring pendapatan.</li>
+                <li><strong>Confounder pada Promosi</strong>: Penerima <code>&gt;= 2 Kampanye</code> (n = 237) mencatat median belanja <strong>1.396</strong> vs <code>0 Kampanye</code> (<strong>234</strong>), <strong>namun</strong> median Income mereka juga <strong>75.777</strong> vs <strong>47.352</strong> (<strong>+60%</strong> lebih tinggi!). Income berperan sebagai confounder sehingga lonjakan belanja tidak boleh diartikan murni sebagai efek kausal kupon promosi.</li>
+                <li><strong>Paradoks Kunjungan Web</strong>: <code>NumWebVisitsMonth</code> berkorelasi negatif kuat dengan Income (<strong>r = -0,649</strong> pada Income asli). Pengunjung web tinggi (7–9+ kunjungan/bulan) berpendapatan lebih rendah (~32.000–39.000), sementara pelanggan VIP membeli lewat <strong>Katalog (r = 0,778)</strong> dan <strong>Toko Fisik (r = 0,675)</strong>.</li>
+              </ul>
+            </div>
+
+            <div>
+              <h5 class="text-base font-bold mb-2" style="color:#D97724;">3. Data Lineage &amp; Keterbatasan</h5>
+              <div class="flex flex-wrap items-center gap-2 my-3 text-xs font-semibold">
+                <span class="px-3 py-1.5 rounded-lg bg-[#F6F2EC] border border-[#EAE3D9] text-[#4A1228]">marketing_campaign_peserta (2).csv (2.242 baris)</span>
+                <span class="text-[#D97724]">→</span>
+                <span class="px-3 py-1.5 rounded-lg bg-[#F6F2EC] border border-[#EAE3D9] text-[#4A1228]">Pembersihan &amp; Validasi Ketat (Modul 4: 2.226 baris; 0 null, 0 duplikat ID)</span>
+                <span class="text-[#D97724]">→</span>
+                <span class="px-3 py-1.5 rounded-lg bg-[#F6F2EC] border border-[#EAE3D9] text-[#4A1228]">Rekayasa Fitur &amp; Segmentasi Kuartil (Modul 5: data_pelanggan_segmen.csv)</span>
+                <span class="text-[#D97724]">→</span>
+                <span class="px-3 py-1.5 rounded-lg bg-[#F6E6C9] border border-[#E09F3E] text-[#4A1228]">Dashboard Interaktif 4P</span>
+              </div>
+              <p class="text-slate-600">
+                <strong>Keterbatasan:</strong> Data bersifat <em>cross-sectional</em> retrospektif tanpa randomisasi eksperimental (A/B testing), tanpa urutan waktu transaksi sebelum/sesudah kampanye, serta tanpa data COGS atau margin keuntungan per produk.
+              </p>
+            </div>
+          </div>
+        </article>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- Fullscreen Modal -->
+  <div id="fsModal" role="dialog" aria-modal="true">
+    <div class="fs-modal-inner">
+      <div class="card-header-snr">
+        <span id="fsModalTitle">Grafik</span>
+        <button type="button" onclick="closeFullscreen()" class="expand-btn px-2.5 py-1 text-sm font-bold" title="Tutup (Esc)">✕ Tutup</button>
+      </div>
+      <div class="p-4 overflow-auto flex-1">
+        <div id="fsModalBody" class="w-full" style="min-height:520px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hover Tooltip -->
+  <div id="tooltip"></div>
+
+  <script>
+    // =========================================================================
+    // 1. EXACT EMBEDDED DATASET (N = 2,226, Total_Spending = 1,347,498)
+    // =========================================================================
+    const SEG = ["1. VIP Affluent (Tanpa Anak)", "2. High-Value Family (Punya Anak)", "3. Mid-Tier Potential", "4. Budget / Low-Spending"];
+    const EDU = ["Basic", "Graduation", "Master", "PhD"];
+    const MAR = ["Divorced", "Married", "Single", "Together", "Widow"];
+    const CH  = ["Situs Web", "Katalog", "Toko Fisik", "Tidak Ada Transaksi"];
+    const CMP_LABELS = ["0 Kampanye", "1 Kampanye", ">= 2 Kampanye"];
+
+    const PAL_SEGMEN = ["#6B1D3A", "#D97724", "#2A6F68", "#8C9BA5"];
+    const PAL_PRODUK = { Wines: "#6B1D3A", Meat: "#C84B31", Gold: "#E09F3E", Fish: "#2B6CB0", Sweets: "#D46A92", Fruits: "#2E7D5B" };
+    const PAL_ANAK   = { "Tanpa Anak": "#6B1D3A", "Punya Anak": "#2A6F68" };
+    const PAL_KANAL  = ["#2B6CB0", "#D97724", "#2A6F68", "#A0AEC0"];
+    const PAL_CMP    = ["#94A3B8", "#2A6F68", "#6B1D3A"];
+
+    // [seg, edu, hasKid, prefCh, n, spend, resp, wines, meat, gold, fish, sweets, fruits, c1, c2, c3, c4, c5]
+    const GRP4 = [[0,1,0,0,12,16653,8,7641,5049,777,1177,943,1066,1,0,0,2,5],[0,1,0,1,44,70504,23,27593,26270,4192,5384,3116,3949,17,1,9,3,16],[0,1,0,2,136,206655,40,85518,73359,12241,14718,10637,10182,39,9,10,21,46],[0,2,0,0,4,5528,3,2820,1706,213,220,260,309,1,0,1,0,0],[0,2,0,1,14,22996,5,9654,8781,958,1479,921,1203,3,0,0,2,3],[0,2,0,2,71,113611,22,52401,39396,5319,7278,4883,4334,14,3,8,14,26],[0,3,0,0,11,18398,8,11436,4773,559,542,437,651,0,0,1,3,2],[0,3,0,1,19,30299,7,15655,10504,1047,1269,826,998,3,1,2,3,6],[0,3,0,2,61,94253,19,49862,30156,2801,4636,3754,3044,14,2,3,9,22],[1,1,1,0,24,34759,3,17920,8157,2731,2327,2021,1603,2,0,3,1,2],[1,1,1,1,8,12809,2,6760,3976,470,889,517,197,2,2,0,3,2],[1,1,1,2,67,87861,4,48498,20174,6360,5083,3782,3964,8,1,6,14,10],[1,2,1,0,11,14969,2,7807,3241,899,1419,882,721,3,0,3,0,2],[1,2,1,1,2,3344,0,2050,629,192,178,189,106,0,0,0,1,0],[1,2,1,2,23,29591,6,20597,4333,1581,1396,946,738,1,1,2,7,3],[1,3,1,0,13,16444,7,11776,3106,561,457,163,381,1,0,0,5,2],[1,3,1,1,7,10842,1,6119,3563,565,229,185,181,0,0,0,0,0],[1,3,1,2,30,39834,7,27521,6762,2200,1259,1042,1050,3,4,4,4,1],[2,0,0,0,1,839,0,228,122,30,208,129,122,0,0,0,0,0],[2,0,0,2,1,434,0,7,78,144,133,49,23,0,0,0,0,0],[2,1,0,0,10,8434,2,4196,1729,708,952,629,220,1,0,1,1,1],[2,1,0,1,8,6933,0,1962,2384,1148,846,359,234,3,0,1,0,0],[2,1,0,2,45,37443,4,13449,12689,3260,3354,2170,2521,1,1,0,3,2],[2,1,1,0,73,46295,7,26613,8862,5866,1859,1923,1172,4,1,11,12,1],[2,1,1,1,10,8772,2,4226,1801,794,656,670,625,0,0,2,0,0],[2,1,1,2,131,91925,9,45806,20953,8840,5952,4987,5387,2,1,2,8,0],[2,2,0,0,3,2152,1,588,486,307,318,177,276,0,0,0,0,0],[2,2,0,1,5,4159,2,1442,1402,457,455,244,159,3,0,1,1,1],[2,2,0,2,31,24701,2,10117,7532,2286,2050,1266,1450,5,0,1,0,2],[2,2,1,0,29,16862,5,10741,2805,1937,611,426,342,1,0,6,4,0],[2,2,1,1,3,2416,0,1452,212,422,158,107,65,0,0,0,0,0],[2,2,1,2,71,50508,2,27892,9807,4159,3602,2644,2404,1,0,1,9,1],[2,3,0,0,4,2545,1,1441,520,222,220,74,68,1,1,0,3,1],[2,3,0,1,5,4434,4,1765,1758,214,396,158,143,1,0,3,0,1],[2,3,0,2,18,13114,7,5697,3664,691,1070,1008,984,2,0,1,1,2],[2,3,1,0,27,15903,8,12095,1996,1258,239,107,208,2,0,3,4,0],[2,3,1,1,5,3097,1,1751,603,452,85,78,128,0,0,1,0,0],[2,3,1,2,78,53284,8,36809,9256,2835,1801,1257,1326,2,0,3,9,1],[3,0,0,0,1,263,0,16,21,108,20,62,36,0,0,0,0,0],[3,0,0,2,13,718,0,24,116,238,148,100,92,0,0,1,0,0],[3,0,1,0,1,119,0,10,18,40,8,26,17,0,0,0,0,0],[3,0,1,2,36,1983,2,100,252,657,393,287,294,0,0,5,0,0],[3,1,0,0,4,834,1,176,218,243,88,63,46,0,0,0,0,0],[3,1,0,1,2,571,0,156,167,119,71,38,20,0,0,0,0,0],[3,1,0,2,56,6388,3,1661,1455,1021,1026,634,591,0,0,2,1,0],[3,1,0,3,3,20,0,4,5,3,3,2,3,0,0,0,0,0],[3,1,1,0,60,13701,14,6439,3179,2072,837,568,606,0,0,11,2,0],[3,1,1,1,2,516,0,308,100,74,12,22,0,0,0,2,0,0],[3,1,1,2,426,42285,29,19077,10213,5862,2985,2059,2089,2,0,18,9,0],[3,1,1,3,1,5,0,2,1,1,0,0,1,0,0,0,0,0],[3,2,0,0,2,463,1,250,91,81,10,16,15,0,0,0,0,0],[3,2,0,1,2,636,0,224,88,178,68,44,34,0,0,0,0,0],[3,2,0,2,33,3753,3,1224,814,802,349,254,310,0,0,3,1,0],[3,2,1,0,27,6178,7,3060,1644,916,248,127,183,0,0,1,0,0],[3,2,1,2,237,23928,17,10652,5606,3460,1693,1275,1242,0,0,11,3,0],[3,3,0,0,1,277,0,6,3,3,1,262,2,0,0,0,0,0],[3,3,0,2,13,2469,2,1452,575,189,81,76,96,1,0,0,1,0],[3,3,0,3,1,8,0,2,2,1,1,1,1,0,0,0,0,0],[3,3,1,0,17,3309,5,1928,775,462,73,39,32,0,0,4,0,0],[3,3,1,2,172,15465,15,9745,3218,1407,512,287,296,0,2,15,2,0],[3,3,1,3,1,9,0,5,1,1,1,1,0,0,0,0,0,0]];
+
+    // [seg, mar, n, spend, resp]
+    const MS_TAB = [[0,0,33,47881,22],[0,1,123,192738,32],[0,2,103,162038,52],[0,3,95,149868,22],[0,4,18,26372,7],[1,0,28,38905,5],[1,1,77,105256,14],[1,2,26,33347,3],[1,3,45,61619,8],[1,4,9,11326,2],[2,0,54,40727,9],[2,1,230,161367,23],[2,2,107,72491,18],[2,3,146,104440,8],[2,4,21,15225,7],[3,0,115,13180,12],[3,1,427,46815,28],[3,2,251,27253,36],[3,3,289,32684,20],[3,4,29,3966,3]];
+
+    // 176 real sample rows: [seg, edu, mar, hasKid, prefCh, inc, spend, totKid, flagImp, cmpGrp(0/1/2), webPur, catPur, storePur, webVis, resp]
+    const SAMPLE = [[0,3,4,0,2,71670,1766,0,0,2,5,3,6,6,1],[0,1,2,0,2,75922,1295,0,0,0,4,4,9,1,0],[0,1,1,0,1,87195,1097,0,0,1,3,11,5,1,1],[0,2,3,0,2,80573,1564,0,0,0,4,6,13,2,0],[0,1,1,0,2,72099,1188,0,0,0,3,4,10,1,0],[0,3,3,0,2,70038,1244,0,0,0,4,4,8,2,0],[0,3,2,0,2,66582,1288,0,0,0,2,8,9,1,0],[0,1,3,0,0,75507,1440,0,0,0,8,6,6,3,0],[0,3,1,0,2,70116,1536,0,0,0,2,8,12,1,0],[0,2,3,0,1,62847,1612,0,0,0,3,6,4,2,0],[0,1,3,0,0,75507,1440,0,0,0,8,6,6,3,0],[0,3,1,0,2,79930,1753,0,0,0,3,5,8,2,0],[0,2,2,0,2,74116,2052,0,0,1,4,4,10,2,0],[0,1,2,0,2,68655,1538,0,0,0,4,5,11,3,0],[0,3,3,0,2,79632,1113,0,0,0,6,4,9,2,0],[0,2,0,0,0,61787,1319,0,0,0,8,4,6,5,0],[0,1,2,0,1,58138,1617,0,0,1,8,10,4,7,1],[0,1,2,0,1,80695,1918,0,0,0,5,8,5,2,0],[0,1,3,0,2,96876,1941,0,0,2,7,7,9,2,1],[0,2,3,0,2,77632,2252,0,0,2,4,2,6,2,1],[0,1,3,0,0,70666,1076,0,0,0,7,4,4,4,0],[0,1,3,0,2,88347,2116,0,0,1,4,7,9,1,0],[0,1,2,0,2,81246,1379,0,0,2,4,5,7,1,0],[0,1,3,0,2,82657,2283,0,0,2,7,5,10,4,0],[0,3,4,0,2,82032,1234,0,0,0,4,6,7,1,0],[0,2,1,0,2,85710,1062,0,0,1,6,9,10,2,0],[0,1,2,0,2,90842,1424,0,0,0,4,9,13,1,0],[0,1,4,0,2,63285,1103,0,0,0,6,5,13,3,0],[0,3,0,0,2,85696,1313,0,0,1,4,6,9,1,1],[0,2,2,0,2,75777,1438,0,0,2,3,6,11,1,1],[0,3,1,0,0,70356,1706,0,0,0,10,6,9,6,0],[0,3,3,0,2,77845,1346,0,0,2,3,5,12,1,0],[0,3,1,0,1,67546,2126,0,0,0,4,10,5,3,0],[0,3,1,0,2,79174,2043,0,0,2,5,6,7,2,1],[0,3,1,0,2,80360,2231,0,0,2,4,4,5,2,0],[0,1,1,0,2,72025,1677,0,0,2,4,8,13,2,1],[0,1,2,0,2,74293,1127,0,0,0,5,4,6,2,0],[0,1,1,0,2,86111,1385,0,0,0,5,7,10,2,0],[0,1,1,0,2,77583,1149,0,0,1,4,5,9,2,0],[0,2,1,0,2,70924,1363,0,0,1,6,6,7,3,0],[1,1,1,1,0,75027,1390,1,0,0,9,4,6,5,0],[1,3,1,1,2,64355,1445,1,0,0,4,3,12,8,0],[1,1,0,1,2,69932,1049,1,0,0,7,6,11,4,0],[1,2,1,1,2,62845,1178,2,0,2,3,4,10,8,1],[1,1,1,1,2,72117,1073,1,0,0,9,7,9,5,0],[1,2,0,1,0,81975,1588,1,0,1,6,3,4,7,0],[1,1,2,1,2,51948,1052,3,1,2,2,3,10,7,0],[1,1,1,1,2,58512,1171,1,0,0,3,4,8,8,0],[1,1,1,1,2,65148,1115,1,0,0,6,6,7,4,0],[1,1,3,1,0,68142,1459,1,0,0,10,4,7,6,0],[1,1,3,1,2,85606,1956,1,0,1,6,7,9,3,0],[1,1,3,1,2,77226,1138,1,0,0,6,8,12,3,0],[1,1,2,1,1,72258,1525,1,0,0,6,9,5,2,0],[1,2,1,1,1,79823,1518,1,0,1,6,9,7,2,0],[1,1,2,1,2,66565,1065,1,0,0,4,2,9,8,0],[1,3,1,1,2,62745,1117,1,0,0,7,8,11,5,0],[1,1,1,1,2,73691,1179,1,0,1,6,2,8,2,0],[1,1,1,1,2,75433,1188,1,0,2,2,5,10,6,0],[1,3,1,1,2,67536,1829,1,0,1,11,5,11,8,0],[1,1,4,1,2,58330,1064,1,0,0,6,4,13,4,0],[1,1,1,1,2,63684,1464,1,0,0,8,4,8,5,0],[1,1,1,1,0,73538,1658,1,0,0,10,4,9,7,0],[1,1,0,1,1,70044,1504,1,0,0,7,10,5,5,0],[1,1,2,1,2,63810,1371,1,0,1,4,3,12,8,0],[1,3,1,1,0,80427,1835,1,0,0,11,8,8,5,0],[1,3,1,1,2,71969,1086,1,0,1,3,4,9,8,0],[1,1,1,1,2,71952,1443,1,0,2,8,4,8,4,0],[1,1,1,1,2,80134,1690,1,0,2,5,3,6,6,1],[1,1,2,1,2,76467,1575,1,0,1,2,5,5,6,1],[1,1,1,1,2,80134,1690,1,0,2,5,3,6,6,1],[1,3,4,1,1,80995,1482,1,0,0,8,9,4,4,0],[1,3,3,1,2,73059,1095,1,0,0,9,3,13,4,0],[1,2,3,1,0,75484,1159,1,0,0,7,3,6,4,0],[1,3,3,1,2,73059,1095,1,0,0,9,3,13,4,0],[1,1,4,1,2,58330,1064,1,0,0,6,4,13,4,0],[1,3,2,1,0,60000,1277,1,0,0,11,3,5,6,0],[1,2,1,1,2,81929,2053,1,0,2,4,4,10,6,1],[1,3,2,1,2,64108,1099,1,0,0,6,9,11,5,0],[1,3,3,1,0,62220,1226,1,0,1,7,6,5,6,1],[1,3,3,1,2,66426,1377,1,0,0,3,5,10,6,0],[2,1,2,0,2,70337,576,0,0,0,2,2,12,1,0],[2,2,1,0,2,79734,914,0,0,1,4,3,6,1,0],[2,1,1,1,0,41443,482,1,0,0,8,1,5,8,0],[2,1,1,1,0,52845,936,1,0,1,8,8,6,6,0],[2,1,3,0,2,75278,930,0,0,0,6,3,13,3,0],[2,1,1,1,0,55759,854,1,0,0,10,3,8,8,0],[2,2,1,0,2,76800,641,0,0,0,4,4,7,1,0],[2,1,0,0,1,82623,940,0,0,0,2,9,4,1,0],[2,3,2,0,2,42000,653,0,0,1,5,2,11,5,1],[2,3,2,0,2,48240,882,0,0,1,6,3,13,5,1],[2,1,1,0,2,76630,1003,0,0,0,3,10,11,1,0],[2,1,2,1,2,66503,401,1,0,0,4,3,6,3,0],[2,1,3,1,2,53977,907,1,0,0,5,5,12,5,0],[2,2,1,1,2,52750,860,1,0,0,5,7,9,4,0],[2,2,3,1,2,71499,795,1,0,0,8,3,13,4,0],[2,3,3,0,1,69476,1044,0,0,0,4,6,4,2,0],[2,3,2,1,1,42710,406,1,0,0,4,5,3,6,0],[2,1,2,0,2,79941,984,0,0,0,2,4,9,1,0],[2,1,2,1,2,40464,630,1,0,0,8,2,8,8,0],[2,3,1,1,0,55158,418,2,0,1,7,2,5,7,1],[2,3,2,1,2,52597,578,1,0,0,6,3,8,5,0],[2,1,2,0,0,61209,957,0,0,0,5,3,4,2,0],[2,1,3,1,0,40689,444,1,0,0,7,1,5,8,0],[2,2,1,1,0,56962,411,3,0,0,6,3,5,7,0],[2,3,2,0,2,42000,653,0,0,1,5,2,11,5,1],[2,1,3,0,2,78468,1004,0,0,1,10,7,10,4,0],[2,3,1,1,0,57091,496,1,0,2,9,2,5,7,1],[2,1,2,0,2,70596,968,0,0,0,3,5,12,2,0],[2,3,4,1,2,62187,636,1,0,0,6,2,10,4,0],[2,1,3,1,0,56386,612,2,0,0,9,1,7,9,0],[2,1,3,0,2,46610,467,0,0,0,6,1,6,6,0],[2,2,0,1,2,53367,400,2,0,1,5,1,8,7,1],[2,3,3,1,2,69702,1039,1,0,0,7,7,10,4,0],[2,3,0,1,2,57912,916,1,0,1,8,3,12,5,0],[2,1,2,1,0,57731,704,1,0,0,8,8,6,6,0],[2,1,3,1,2,77298,969,1,0,0,6,6,11,3,0],[2,2,3,1,2,57288,608,1,0,1,8,1,8,6,0],[2,1,1,1,2,55357,727,2,0,0,6,2,11,5,0],[2,1,3,1,2,59925,766,1,0,0,9,2,9,6,0],[2,2,1,0,2,65073,900,0,0,0,5,3,5,2,0],[3,2,3,1,2,17117,128,1,0,0,3,1,3,9,0],[3,3,1,1,2,50870,63,1,0,0,2,0,3,5,0],[3,1,2,1,2,50785,114,2,0,0,2,1,3,6,0],[3,1,0,1,2,39996,15,2,0,0,1,0,2,6,0],[3,2,3,0,2,20491,30,0,0,0,0,1,2,7,0],[3,3,1,1,2,59062,71,3,0,0,2,0,3,4,0],[3,1,1,1,2,54198,235,2,0,0,3,1,6,4,0],[3,1,3,1,2,38285,10,3,0,0,0,0,3,2,0],[3,2,2,1,2,7500,36,1,0,0,2,0,3,8,0],[3,1,3,1,2,38232,122,2,0,0,3,1,3,5,0],[3,1,3,1,2,27943,37,2,0,0,2,0,3,8,0],[3,1,1,1,2,30772,20,2,0,0,1,0,2,6,0],[3,1,3,1,2,31089,79,1,0,0,3,0,4,8,0],[3,3,2,1,2,54466,16,2,0,0,1,0,2,5,0],[3,1,2,1,2,42160,140,2,0,1,2,1,4,6,1],[3,1,0,1,2,43300,180,1,0,1,4,0,4,8,1],[3,3,2,1,2,39190,133,1,0,0,2,1,4,5,0],[3,1,1,1,2,50737,99,1,0,1,2,0,4,6,0],[3,3,4,1,2,25358,32,1,0,0,1,0,3,6,0],[3,2,3,1,2,25130,50,1,0,0,2,0,3,7,0],[3,1,2,1,2,25008,34,1,0,0,1,0,3,8,0],[3,3,3,1,0,27683,351,1,0,0,6,2,4,8,0],[3,2,2,1,2,42607,350,1,0,0,3,2,7,3,0],[3,1,0,1,2,15287,31,1,0,2,1,1,2,7,1],[3,2,2,1,2,47823,72,1,0,0,2,0,3,8,0],[3,1,2,1,2,52074,119,1,0,1,2,2,2,4,0],[3,0,1,0,2,28249,43,0,0,0,2,0,3,6,0],[3,3,1,0,2,51012,209,0,0,0,4,1,4,6,0],[3,2,1,1,2,34109,22,1,0,0,0,0,3,4,0],[3,2,3,1,2,37509,123,1,0,0,3,0,4,7,0],[3,1,1,1,0,48752,316,2,0,1,6,1,5,9,1],[3,1,1,1,2,51948,97,2,1,0,2,1,3,8,0],[3,1,2,1,2,36065,74,2,0,0,3,0,3,8,0],[3,1,1,1,2,38415,44,2,0,0,1,0,3,7,0],[3,1,3,0,2,24221,55,0,0,0,1,1,3,4,0],[3,2,4,1,2,47570,121,2,0,1,2,2,2,7,1],[3,1,1,1,2,57113,263,2,0,0,4,1,5,7,0],[3,1,2,1,2,50388,372,1,0,2,6,1,6,7,1],[3,1,3,1,2,39771,50,1,0,0,2,0,3,4,0],[3,2,1,1,2,43815,79,1,0,0,2,0,3,6,0],[3,3,3,1,0,5648,49,2,0,1,1,0,0,20,0],[1,1,1,1,1,2447,1730,1,0,0,0,28,0,1,0],[2,1,2,1,0,51948,637,1,1,0,27,0,0,1,0],[1,3,1,1,1,157243,1608,1,0,0,0,22,0,0,0],[3,3,3,1,2,162397,107,2,0,0,0,0,1,1,0],[3,1,0,0,3,153924,6,0,0,0,0,0,0,0,0],[0,3,1,0,1,160803,1717,0,0,0,0,28,1,0,0],[3,3,3,1,2,6835,137,1,0,0,0,0,1,20,0],[3,1,0,0,3,4861,6,0,0,0,0,0,0,14,0],[3,1,2,0,1,8028,178,0,0,0,0,1,0,19,0],[3,1,0,0,3,1730,8,0,0,0,0,0,0,20,0],[3,2,3,1,2,157733,59,1,0,0,1,0,1,1,0],[3,2,2,0,2,6560,373,0,0,0,1,0,1,17,0],[3,1,2,1,3,3502,5,1,0,0,0,0,0,14,0],[0,1,3,0,1,157146,1730,0,0,0,0,28,0,1,0],[2,3,2,1,0,7144,416,2,0,0,23,1,1,0,0]];
+
+    const EXACT_FULL = {
+      median_spend: 396,
+      pearson_r: 0.792,
+      n_non_imp: 2201,
+      reg_inc_spend: {
+        "Tanpa Anak": { slope: 0.02053, intercept: -245.9, r: 0.751 },
+        "Punya Anak": { slope: 0.01870, intercept: -461.6, r: 0.742 }
+      },
+      reg_kanal: {
+        "Situs Web":  { slope: 112.43, intercept: 146.5, r: 0.519 },
+        "Katalog":    { slope: 160.08, intercept: 179.5, r: 0.778 },
+        "Toko Fisik": { slope: 124.96, intercept: -118.4, r: 0.675 }
+      },
+      anak_default: [
+        { label: "0 Anak/Remaja", rate: 26.50, n: 634 },
+        { label: "1 Anak/Remaja", rate: 10.20, n: 1118 },
+        { label: "2 Anak/Remaja", rate: 11.16, n: 421 },
+        { label: "3+ Anak/Remaja", rate: 3.77, n: 53 }
+      ],
+      box_spend_default: {
+        "0 Kampanye":    { min: 5,  q1: 55,  med: 234,  q3: 800,  max: 1908, n: 1622 },
+        "1 Kampanye":    { min: 12, q1: 214, med: 789,  q3: 1350, max: 2525, n: 367 },
+        ">= 2 Kampanye": { min: 18, q1: 809, med: 1396, q3: 1779, max: 2525, n: 237 }
+      },
+      box_inc_default: {
+        "0 Kampanye":    { min: 1730,  q1: 33288, med: 47352, q3: 63275, max: 92859,  n: 1622 },
+        "1 Kampanye":    { min: 5648,  q1: 40738, med: 58582, q3: 73792, max: 98777,  n: 367 },
+        ">= 2 Kampanye": { min: 15287, q1: 55424, med: 75777, q3: 83528, max: 105471, n: 237 }
+      },
+      lowess_web_inc: [
+        [0,85531,82224,88838],[1,79569,77757,81381],[2,73367,72018,74716],[3,66948,65667,68229],
+        [4,59379,58058,60700],[5,52420,51206,53634],[6,46614,45550,47678],[7,40004,39031,40977],
+        [8,36896,35856,37936],[9,33105,31681,34529],[10,28877,25941,31813],[13,14113,13050,15176],
+        [14,14622,13559,15685],[17,8677,677,16677],[19,3166,1006,5326],[20,437,0,2597]
+      ]
+    };
+
+    const INC_MIN = 1730;
+    const INC_MAX = 162397;
+
+    // State
+    let state = {
+      tab: 'overview',
+      seg: 'ALL',
+      edu: 'ALL',
+      mar: 'ALL',
+      kid: 'ALL',
+      ch:  'ALL',
+      incLo: INC_MIN,
+      incHi: INC_MAX
+    };
+
+    // Precompute segment totals for MS_TAB scaling
+    const SEG_BASE_MS = [0,1,2,3].map(s => {
+      const rows = MS_TAB.filter(r => r[0] === s);
+      return {
+        n: rows.reduce((a,r) => a + r[2], 0),
+        spend: rows.reduce((a,r) => a + r[3], 0),
+        resp: rows.reduce((a,r) => a + r[4], 0)
+      };
+    });
+
+    // Formatting (Indonesian dot thousands, comma decimals)
+    const fmtInt = (v) => Math.round(v).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    const fmtPct = (v, d = 1) => v.toFixed(d).replace('.', ',') + '%';
+    const fmtDec = (v, d = 3) => v.toFixed(d).replace('.', ',');
+
+    // Tooltip Helpers
+    const tt = document.getElementById('tooltip');
+    function showTip(evt, html) {
+      tt.innerHTML = html;
+      tt.classList.add('show');
+      const pad = 14;
+      let x = evt.clientX + pad;
+      let y = evt.clientY + pad;
+      const rect = tt.getBoundingClientRect();
+      if (x + rect.width > window.innerWidth - 10) x = evt.clientX - rect.width - pad;
+      if (y + rect.height > window.innerHeight - 10) y = evt.clientY - rect.height - pad;
+      tt.style.left = x + 'px';
+      tt.style.top = y + 'px';
+    }
+    function hideTip() { tt.classList.remove('show'); }
+
+    // Math Helpers
+    function quantile(sorted, q) {
+      if (!sorted.length) return 0;
+      const pos = (sorted.length - 1) * q;
+      const base = Math.floor(pos);
+      const rest = pos - base;
+      return sorted[base + 1] !== undefined
+        ? sorted[base] + rest * (sorted[base + 1] - sorted[base])
+        : sorted[base];
+    }
+
+    function ols(pts) {
+      const n = pts.length;
+      if (n < 3) return null;
+      let sx = 0, sy = 0, sxx = 0, syy = 0, sxy = 0;
+      for (const p of pts) { sx += p.x; sy += p.y; sxx += p.x * p.x; syy += p.y * p.y; sxy += p.x * p.y; }
+      const mx = sx / n, my = sy / n;
+      const dxx = sxx - n * mx * mx, dyy = syy - n * my * my, dxy = sxy - n * mx * my;
+      if (dxx <= 0 || dyy <= 0) return null;
+      const slope = dxy / dxx;
+      const intercept = my - slope * mx;
+      const r = dxy / Math.sqrt(dxx * dyy);
+      return { slope, intercept, r, mx, n, dxx };
+    }
+
+    function isDefaultFilters() {
+      return state.seg === 'ALL' && state.edu === 'ALL' && state.mar === 'ALL' &&
+             state.kid === 'ALL' && state.ch === 'ALL' &&
+             state.incLo <= INC_MIN && state.incHi >= INC_MAX;
+    }
+
+    function getFilteredSample() {
+      return SAMPLE.filter(r =>
+        (state.seg === 'ALL' || r[0] === +state.seg) &&
+        (state.edu === 'ALL' || r[1] === +state.edu) &&
+        (state.mar === 'ALL' || r[2] === +state.mar) &&
+        (state.kid === 'ALL' || r[3] === +state.kid) &&
+        (state.ch  === 'ALL' || r[4] === +state.ch) &&
+        r[5] >= state.incLo && r[5] <= state.incHi
+      );
+    }
+
+    function getFilteredGRP() {
+      const isIncFiltered = state.incLo > INC_MIN || state.incHi < INC_MAX;
+      // Compute income ratio per segment from SAMPLE if Income slider moved
+      let incScaleSeg = [1, 1, 1, 1];
+      if (isIncFiltered) {
+        for (let s = 0; s < 4; s++) {
+          const allS = SAMPLE.filter(r => r[0] === s);
+          const inS = allS.filter(r => r[5] >= state.incLo && r[5] <= state.incHi);
+          incScaleSeg[s] = allS.length ? inS.length / allS.length : 0;
+        }
+      }
+      // Marital status ratio per segment from MS_TAB
+      let marScaleSeg = [1, 1, 1, 1];
+      if (state.mar !== 'ALL') {
+        for (let s = 0; s < 4; s++) {
+          const ms = MS_TAB.find(r => r[0] === s && r[1] === +state.mar);
+          marScaleSeg[s] = ms && SEG_BASE_MS[s].n ? ms[2] / SEG_BASE_MS[s].n : 0;
+        }
+      }
+      const rows = GRP4.filter(r =>
+        (state.seg === 'ALL' || r[0] === +state.seg) &&
+        (state.edu === 'ALL' || r[1] === +state.edu) &&
+        (state.kid === 'ALL' || r[2] === +state.kid) &&
+        (state.ch  === 'ALL' || r[3] === +state.ch)
+      ).map(r => {
+        const sc = marScaleSeg[r[0]] * incScaleSeg[r[0]];
+        return {
+          seg: r[0], edu: r[1], kid: r[2], ch: r[3],
+          n: r[4] * sc, spend: r[5] * sc, resp: r[6] * sc,
+          wines: r[7] * sc, meat: r[8] * sc, gold: r[9] * sc,
+          fish: r[10] * sc, sweets: r[11] * sc, fruits: r[12] * sc,
+          c1: r[13] * sc, c2: r[14] * sc, c3: r[15] * sc, c4: r[16] * sc, c5: r[17] * sc
+        };
+      }).filter(r => r.n > 0.001);
+      return rows;
+    }
+
+    function emptyHTML() {
+      return `<div class="empty-msg">Tidak ada data pelanggan untuk kombinasi filter ini.</div>`;
+    }
+
+    // SVG helper
+    function svgWrap(w, h, inner) {
+      return `<svg viewBox="0 0 ${w} ${h}" class="w-full h-auto block" style="font-family:'Segoe UI',system-ui,sans-serif;" preserveAspectRatio="xMidYMid meet">${inner}</svg>`;
+    }
+
+    // =========================================================================
+    // 2. RENDER ALL CHARTS & KPIs
+    // =========================================================================
+    function renderAll() {
+      const def = isDefaultFilters();
+      document.getElementById('btnReset').classList.toggle('hidden', def);
+
+      const grp = getFilteredGRP();
+      const samp = getFilteredSample();
+
+      const totN = def ? 2226 : Math.round(grp.reduce((a, r) => a + r.n, 0));
+      const totSpend = def ? 1347498 : Math.round(grp.reduce((a, r) => a + r.spend, 0));
+      const totResp = def ? 331 : grp.reduce((a, r) => a + r.resp, 0);
+      const medSpend = def ? EXACT_FULL.median_spend : (samp.length ? Math.round(quantile(samp.map(r => r[6]).sort((a,b)=>a-b), 0.5)) : 0);
+      const respRate = totN > 0 ? (totResp / totN) * 100 : 0;
+
+      // Update KPIs
+      document.getElementById('kpiPelanggan').textContent = fmtInt(totN);
+      document.getElementById('kpiTotalSpending').textContent = fmtInt(totSpend);
+      document.getElementById('kpiMedianSpending').textContent = totN > 0 ? fmtInt(medSpend) : '0';
+      document.getElementById('kpiResponseRate').textContent = totN > 0 ? fmtPct(respRate) : '0,0%';
+
+      if (state.tab === 'overview') {
+        renderPlotSegmen('plot_segmen', grp, def);
+        renderPlotProdukSegmen('plot_produk_segmen', grp);
+        renderPlotIncomeSpending('plot_income_spending', samp, def);
+      } else if (state.tab === 'promotion') {
+        renderPlotCmpRate('plot_cmp_rate', grp, def);
+        renderPlotPromoAnak('plot_promo_anak', samp, def);
+        renderPlotPromoBox('plot_promo_spending', samp, def);
+      } else if (state.tab === 'place') {
+        renderPlotKanalSpending('plot_kanal_spending', samp, def);
+        renderPlotWebIncome('plot_web_income', samp, def);
+        renderPlotKanalSegmen('plot_kanal_segmen', grp);
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // PLOT 1: PB1 — Jumlah Pelanggan & Kontribusi Omzet per Segmen
+    // -------------------------------------------------------------------------
+    function renderPlotSegmen(elId, grp, def) {
+      const el = document.getElementById(elId);
+      if (!grp.length) { el.innerHTML = emptyHTML(); return; }
+      const segs = [0,1,2,3].map(s => {
+        const rs = grp.filter(r => r.seg === s);
+        return {
+          s, label: SEG[s], color: PAL_SEGMEN[s],
+          n: def ? rs.reduce((a,r)=>a+r.n,0) : Math.round(rs.reduce((a,r)=>a+r.n,0)),
+          spend: Math.round(rs.reduce((a,r)=>a+r.spend,0))
+        };
+      });
+      const totalSpend = segs.reduce((a,x) => a + x.spend, 0) || 1;
+      const maxVal = Math.max(...segs.map(x => x.spend), 1);
+      const niceMax = Math.ceil(maxVal / 200000) * 200000 || 200000;
+
+      const W = 680, H = 310;
+      const ml = 205, mr = 175, mt = 18, mb = 52;
+      const pw = W - ml - mr, ph = H - mt - mb;
+      let out = '';
+
+      // Gridlines & X ticks
+      const ticks = 4;
+      for (let i = 0; i <= ticks; i++) {
+        const val = (niceMax / ticks) * i;
+        const x = ml + (val / niceMax) * pw;
+        out += `<line x1="${x}" y1="${mt}" x2="${x}" y2="${mt + ph}" stroke="#EFECE6" stroke-width="1"/>`;
+        out += `<text x="${x}" y="${mt + ph + 18}" text-anchor="middle" fill="#334155" font-size="11">${fmtInt(val)}</text>`;
+      }
+      out += `<text x="${ml + pw / 2}" y="${H - 12}" text-anchor="middle" fill="#1E293B" font-size="12" font-weight="700">Total Nilai Belanja 2 Tahun</text>`;
+
+      // Bars
+      const rowH = ph / 4;
+      const barH = Math.min(36, rowH * 0.62);
+      segs.forEach((d, i) => {
+        const yCenter = mt + rowH * i + rowH / 2;
+        const bw = Math.max(0, (d.spend / niceMax) * pw);
+        const pct = (d.spend / totalSpend) * 100;
+        const lbl = `${fmtInt(d.spend)} (${fmtPct(pct)} | n=${fmtInt(d.n)})`;
+        out += `<text x="${ml - 10}" y="${yCenter + 4}" text-anchor="end" fill="#334155" font-size="11.5" font-weight="500">${d.label}</text>`;
+        out += `<rect x="${ml}" y="${yCenter - barH / 2}" width="${bw}" height="${barH}" rx="4" fill="${d.color}" class="cursor-pointer transition-opacity hover:opacity-85"
+          onmousemove="showTip(event, '<strong>${d.label}</strong><br/>Total Omzet: ${fmtInt(d.spend)}<br/>Kontribusi: ${fmtPct(pct)}<br/>Jumlah Pelanggan: ${fmtInt(d.n)}')"
+          onmouseleave="hideTip()"/>`;
+        out += `<text x="${ml + bw + 8}" y="${yCenter + 4}" text-anchor="start" fill="#1E293B" font-size="11" font-weight="700">${lbl}</text>`;
+      });
+      el.innerHTML = svgWrap(W, H, out);
+    }
+
+    // -------------------------------------------------------------------------
+    // PLOT 2: PB2 — Proporsi Belanja Kategori Produk per Segmen
+    // -------------------------------------------------------------------------
+    function renderPlotProdukSegmen(elId, grp) {
+      const el = document.getElementById(elId);
+      if (!grp.length) { el.innerHTML = emptyHTML(); return; }
+      const cats = ["Wines", "Meat", "Gold", "Fish", "Sweets", "Fruits"];
+      const W = 680, H = 310;
+      const ml = 205, mr = 24, mt = 18, mb = 74;
+      const pw = W - ml - mr, ph = H - mt - mb;
+      let out = '';
+
+      for (let i = 0; i <= 4; i++) {
+        const x = ml + (pw * i) / 4;
+        out += `<line x1="${x}" y1="${mt}" x2="${x}" y2="${mt + ph}" stroke="#EFECE6" stroke-width="1"/>`;
+        out += `<text x="${x}" y="${mt + ph + 17}" text-anchor="middle" fill="#334155" font-size="11">${i * 25}%</text>`;
+      }
+      out += `<text x="${ml + pw / 2}" y="${mt + ph + 36}" text-anchor="middle" fill="#1E293B" font-size="12" font-weight="700">Proporsi Pengeluaran</text>`;
+
+      const rowH = ph / 4;
+      const barH = Math.min(36, rowH * 0.68);
+      for (let s = 0; s < 4; s++) {
+        const rs = grp.filter(r => r.seg === s);
+        const yCenter = mt + rowH * s + rowH / 2;
+        out += `<text x="${ml - 10}" y="${yCenter + 4}" text-anchor="end" fill="#334155" font-size="11.5" font-weight="500">${SEG[s]}</text>`;
+        const totals = cats.map(c => rs.reduce((a, r) => a + r[c.toLowerCase()], 0));
+        const sumAll = totals.reduce((a, b) => a + b, 0);
+        if (sumAll <= 0) continue;
+        let xCur = ml;
+        cats.forEach((c, ci) => {
+          const val = totals[ci];
+          const frac = val / sumAll;
+          const sw = frac * pw;
+          out += `<rect x="${xCur}" y="${yCenter - barH / 2}" width="${Math.max(0, sw)}" height="${barH}" fill="${PAL_PRODUK[c]}" stroke="#FFFFFF" stroke-width="0.9" class="cursor-pointer hover:opacity-85"
+            onmousemove="showTip(event, '<strong>${SEG[s]}</strong><br/>Kategori: ${c}<br/>Belanja: ${fmtInt(Math.round(val))} (${fmtPct(frac*100)})')"
+            onmouseleave="hideTip()"/>`;
+          xCur += sw;
+        });
+      }
+
+      // Clean Horizontal Bottom Legend
+      const legY = H - 16;
+      const legStart = 120;
+      const step = 88;
+      cats.forEach((c, i) => {
+        const lx = legStart + i * step;
+        out += `<rect x="${lx}" y="${legY - 9}" width="12" height="12" rx="2" fill="${PAL_PRODUK[c]}"/>`;
+        out += `<text x="${lx + 16}" y="${legY + 1}" fill="#334155" font-size="11.5" font-weight="600">${c}</text>`;
+      });
+
+      el.innerHTML = svgWrap(W, H, out);
+    }
+
+    // -------------------------------------------------------------------------
+    // PLOT 3: PB1 — Income vs Total Belanja menurut Status Anak (Non-Imputed)
+    // -------------------------------------------------------------------------
+    function renderPlotIncomeSpending(elId, samp, def) {
+      const el = document.getElementById(elId);
+      const pts = samp.filter(r => r[8] === 0);
+      if (pts.length < 2) { el.innerHTML = emptyHTML(); return; }
+
+      const allReg = def ? { r: EXACT_FULL.pearson_r, n: EXACT_FULL.n_non_imp } : (ols(pts.map(r => ({ x: r[5], y: r[6] }))) || { r: 0, n: pts.length });
+      const rTxt = `Korelasi Pearson r = ${fmtDec(allReg.r, 3)} (n = ${fmtInt(allReg.n)} pelanggan dengan Income asli)`;
+
+      const W = 1040, H = 370;
+      const ml = 76, mr = 28, mt = 30, mb = 64;
+      const pw = W - ml - mr, ph = H - mt - mb;
+
+      const xMin = Math.min(...pts.map(r => r[5]));
+      const xMax = Math.max(...pts.map(r => r[5]));
+      const xLo = Math.max(0, Math.floor(xMin / 10000) * 10000);
+      const xHi = Math.max(xLo + 10000, Math.ceil(xMax / 10000) * 10000);
+      const yHi = 2600;
+      const sx = x => ml + ((x - xLo) / (xHi - xLo)) * pw;
+      const sy = y => mt + ph - (Math.min(yHi, Math.max(0, y)) / yHi) * ph;
+
+      let out = `<text x="${ml}" y="17" fill="#64748B" font-size="12">${rTxt}</text>`;
+
+      // Grid & ticks
+      for (let i = 0; i <= 5; i++) {
+        const yv = (yHi / 5) * i;
+        const yy = sy(yv);
+        out += `<line x1="${ml}" y1="${yy}" x2="${ml + pw}" y2="${yy}" stroke="#EFECE6" stroke-width="1"/>`;
+        out += `<text x="${ml - 10}" y="${yy + 4}" text-anchor="end" fill="#334155" font-size="11">${fmtInt(yv)}</text>`;
+      }
+      for (let i = 0; i <= 4; i++) {
+        const xv = xLo + ((xHi - xLo) / 4) * i;
+        const xx = sx(xv);
+        out += `<line x1="${xx}" y1="${mt}" x2="${xx}" y2="${mt + ph}" stroke="#EFECE6" stroke-width="1"/>`;
+        out += `<text x="${xx}" y="${mt + ph + 18}" text-anchor="middle" fill="#334155" font-size="11">${fmtInt(xv)}</text>`;
+      }
+      out += `<text x="${ml + pw / 2}" y="${mt + ph + 38}" text-anchor="middle" fill="#1E293B" font-size="12" font-weight="700">Pendapatan Tahunan (Income)</text>`;
+      out += `<text x="20" y="${mt + ph / 2}" text-anchor="middle" fill="#1E293B" font-size="12" font-weight="700" transform="rotate(-90 20 ${mt + ph / 2})">Total Belanja 2 Tahun</text>`;
+
+      // Points
+      pts.forEach(r => {
+        const lbl = r[3] === 0 ? "Tanpa Anak" : "Punya Anak";
+        const col = PAL_ANAK[lbl];
+        out += `<circle cx="${sx(r[5]).toFixed(1)}" cy="${sy(r[6]).toFixed(1)}" r="4" fill="${col}" fill-opacity="0.45" class="cursor-pointer"
+          onmousemove="showTip(event, '<strong>${SEG[r[0]]}</strong><br/>Status: ${lbl}<br/>Income: ${fmtInt(r[5])}<br/>Belanja: ${fmtInt(r[6])}')"
+          onmouseleave="hideTip()"/>`;
+      });
+
+      // OLS lines + 95% ribbon
+      [["Punya Anak", 1], ["Tanpa Anak", 0]].forEach(([lbl, k]) => {
+        const gPts = pts.filter(r => r[3] === k).map(r => ({ x: r[5], y: r[6] }));
+        const reg = def ? EXACT_FULL.reg_inc_spend[lbl] : ols(gPts);
+        if (!reg) return;
+        const gxMin = Math.min(...gPts.map(p => p.x));
+        const gxMax = Math.max(...gPts.map(p => p.x));
+        const col = PAL_ANAK[lbl];
+        const y1 = reg.intercept + reg.slope * gxMin;
+        const y2 = reg.intercept + reg.slope * gxMax;
+        // Translucent CI band
+        const band = 140;
+        const poly = `${sx(gxMin)},${sy(y1 + band)} ${sx(gxMax)},${sy(y2 + band)} ${sx(gxMax)},${sy(y2 - band)} ${sx(gxMin)},${sy(y1 - band)}`;
+        out += `<polygon points="${poly}" fill="${col}" fill-opacity="0.12"/>`;
+        out += `<line x1="${sx(gxMin)}" y1="${sy(y1)}" x2="${sx(gxMax)}" y2="${sy(y2)}" stroke="${col}" stroke-width="2.5"/>`;
+      });
+
+      // Bottom legend
+      const ly = H - 8;
+      out += `<text x="${W/2 - 140}" y="${ly}" fill="#334155" font-size="11.5" font-weight="700">Status Keluarga:</text>`;
+      out += `<circle cx="${W/2 - 36}" cy="${ly - 4}" r="5" fill="${PAL_ANAK['Punya Anak']}"/>`;
+      out += `<text x="${W/2 - 26}" y="${ly}" fill="#334155" font-size="11.5">Punya Anak</text>`;
+      out += `<circle cx="${W/2 + 64}" cy="${ly - 4}" r="5" fill="${PAL_ANAK['Tanpa Anak']}"/>`;
+      out += `<text x="${W/2 + 74}" y="${ly}" fill="#334155" font-size="11.5">Tanpa Anak</text>`;
+
+      el.innerHTML = svgWrap(W, H, out);
+    }
+
+    // -------------------------------------------------------------------------
+    // PLOT 4: PB3 — Tingkat Penerimaan Tiap Kampanye
+    // -------------------------------------------------------------------------
+    function renderPlotCmpRate(elId, grp, def) {
+      const el = document.getElementById(elId);
+      if (!grp.length) { el.innerHTML = emptyHTML(); return; }
+      const n = def ? 2226 : grp.reduce((a,r) => a + r.n, 0);
+      const vals = [
+        { label: "Kampanye 1", v: grp.reduce((a,r)=>a+r.c1,0) / n * 100 },
+        { label: "Kampanye 2", v: grp.reduce((a,r)=>a+r.c2,0) / n * 100 },
+        { label: "Kampanye 3", v: grp.reduce((a,r)=>a+r.c3,0) / n * 100 },
+        { label: "Kampanye 4", v: grp.reduce((a,r)=>a+r.c4,0) / n * 100 },
+        { label: "Kampanye 5", v: grp.reduce((a,r)=>a+r.c5,0) / n * 100 },
+        { label: "Kampanye Terakhir", v: grp.reduce((a,r)=>a+r.resp,0) / n * 100 }
+      ];
+      const maxV = Math.max(18, Math.ceil(Math.max(...vals.map(x => x.v)) / 5) * 5);
+      const W = 640, H = 310, ml = 56, mr = 18, mt = 24, mb = 52;
+      const pw = W - ml - mr, ph = H - mt - mb;
+      let out = '';
+
+      for (let i = 0; i <= 4; i++) {
+        const yv = (maxV / 4) * i;
+        const yy = mt + ph - (yv / maxV) * ph;
+        out += `<line x1="${ml}" y1="${yy}" x2="${ml + pw}" y2="${yy}" stroke="#EFECE6" stroke-width="1"/>`;
+        out += `<text x="${ml - 8}" y="${yy + 4}" text-anchor="end" fill="#334155" font-size="11">${Math.round(yv)}%</text>`;
+      }
+      out += `<text x="16" y="${mt + ph / 2}" text-anchor="middle" fill="#1E293B" font-size="11.5" font-weight="700" transform="rotate(-90 16 ${mt + ph / 2})">Tingkat Penerimaan</text>`;
+
+      const bw = (pw / 6) * 0.58;
+      vals.forEach((d, i) => {
+        const cx = ml + (pw / 6) * i + (pw / 12);
+        const bh = (d.v / maxV) * ph;
+        const col = i === 5 ? '#6B1D3A' : '#2A6F68';
+        out += `<rect x="${cx - bw/2}" y="${mt + ph - bh}" width="${bw}" height="${bh}" rx="4" fill="${col}" class="cursor-pointer hover:opacity-85"
+          onmousemove="showTip(event, '<strong>${d.label}</strong><br/>Response Rate: ${fmtPct(d.v)}')"
+          onmouseleave="hideTip()"/>`;
+        out += `<text x="${cx}" y="${mt + ph - bh - 7}" text-anchor="middle" fill="#1E293B" font-size="11" font-weight="700">${fmtPct(d.v)}</text>`;
+        out += `<text x="${cx}" y="${mt + ph + 18}" text-anchor="middle" fill="#334155" font-size="10.2">${i === 5 ? 'Terakhir' : d.label.replace('Kampanye ', 'Cmp ')}</text>`;
+      });
+      el.innerHTML = svgWrap(W, H, out);
+    }
+
+    // -------------------------------------------------------------------------
+    // PLOT 5: PB3 — Tingkat Respons Kampanye Terakhir menurut Jumlah Anak/Remaja
+    // -------------------------------------------------------------------------
+    function renderPlotPromoAnak(elId, samp, def) {
+      const el = document.getElementById(elId);
+      if (!samp.length && !def) { el.innerHTML = emptyHTML(); return; }
+      const cols = ["#6B1D3A", "#2A6F68", "#D97724", "#8C9BA5"];
+      const data = def ? EXACT_FULL.anak_default : [0,1,2,3].map(k => {
+        const rs = samp.filter(r => (k === 3 ? r[7] >= 3 : r[7] === k));
+        const rate = rs.length ? (rs.reduce((a,r) => a + r[14], 0) / rs.length) * 100 : 0;
+        return { label: k === 3 ? "3+ Anak/Remaja" : `${k} Anak/Remaja`, rate, n: rs.length };
+      });
+
+      const maxV = Math.max(30, Math.ceil(Math.max(...data.map(x => x.rate)) / 5) * 5 + 5);
+      const W = 640, H = 310, ml = 56, mr = 18, mt = 32, mb = 56;
+      const pw = W - ml - mr, ph = H - mt - mb;
+      let out = '';
+
+      for (let i = 0; i <= 4; i++) {
+        const yv = (maxV / 4) * i;
+        const yy = mt + ph - (yv / maxV) * ph;
+        out += `<line x1="${ml}" y1="${yy}" x2="${ml + pw}" y2="${yy}" stroke="#EFECE6" stroke-width="1"/>`;
+        out += `<text x="${ml - 8}" y="${yy + 4}" text-anchor="end" fill="#334155" font-size="11">${Math.round(yv)}%</text>`;
+      }
+      out += `<text x="16" y="${mt + ph / 2}" text-anchor="middle" fill="#1E293B" font-size="11.5" font-weight="700" transform="rotate(-90 16 ${mt + ph / 2})">Response Rate Terakhir</text>`;
+      out += `<text x="${ml + pw / 2}" y="${H - 12}" text-anchor="middle" fill="#1E293B" font-size="11.5" font-weight="700">Jumlah Anak &amp; Remaja di Rumah Tangga</text>`;
+
+      const bw = (pw / 4) * 0.56;
+      data.forEach((d, i) => {
+        const cx = ml + (pw / 4) * i + (pw / 8);
+        const bh = (d.rate / maxV) * ph;
+        const ty = mt + ph - bh;
+        out += `<rect x="${cx - bw/2}" y="${ty}" width="${bw}" height="${bh}" rx="4" fill="${cols[i]}" class="cursor-pointer hover:opacity-85"
+          onmousemove="showTip(event, '<strong>${d.label}</strong><br/>Response Rate: ${fmtPct(d.rate)}<br/>n = ${fmtInt(d.n)}')"
+          onmouseleave="hideTip()"/>`;
+        out += `<text x="${cx}" y="${ty - 19}" text-anchor="middle" fill="#1E293B" font-size="11" font-weight="700">${fmtPct(d.rate)}</text>`;
+        out += `<text x="${cx}" y="${ty - 6}" text-anchor="middle" fill="#64748B" font-size="10">(n=${fmtInt(d.n)})</text>`;
+        out += `<text x="${cx}" y="${mt + ph + 18}" text-anchor="middle" fill="#334155" font-size="10.8">${d.label}</text>`;
+      });
+      el.innerHTML = svgWrap(W, H, out);
+    }
+
+    // -------------------------------------------------------------------------
+    // PLOT 6: PB3 — Faceted Boxplots (Income & Total Spending vs Kampanye)
+    // -------------------------------------------------------------------------
+    function renderPlotPromoBox(elId, samp, def) {
+      const el = document.getElementById(elId);
+      if (!samp.length && !def) { el.innerHTML = emptyHTML(); return; }
+
+      const computeStats = (idx, key) => {
+        if (def) return key === 'inc' ? EXACT_FULL.box_inc_default[CMP_LABELS[idx]] : EXACT_FULL.box_spend_default[CMP_LABELS[idx]];
+        const vals = samp.filter(r => r[9] === idx).map(r => key === 'inc' ? r[5] : r[6]).sort((a,b)=>a-b);
+        if (!vals.length) return { min:0, q1:0, med:0, q3:0, max:0, n:0 };
+        return { min: vals[0], q1: quantile(vals, 0.25), med: quantile(vals, 0.5), q3: quantile(vals, 0.75), max: vals[vals.length-1], n: vals.length };
+      };
+
+      const W = 1040, H = 360;
+      const panels = [
+        { title: "Pendapatan Tahunan (Income)", key: "inc", x0: 76, pw: 420, yMax: 115000 },
+        { title: "Total Belanja 2 Tahun", key: "spend", x0: 586, pw: 420, yMax: 2600 }
+      ];
+      const mt = 44, mb = 52, ph = H - mt - mb;
+      let out = '';
+
+      panels.forEach(p => {
+        // Facet strip header
+        out += `<rect x="${p.x0}" y="12" width="${p.pw}" height="28" rx="4" fill="#F5F0EA"/>`;
+        out += `<text x="${p.x0 + p.pw/2}" y="30" text-anchor="middle" fill="#4A152B" font-size="12" font-weight="700">${p.title}</text>`;
+
+        for (let i = 0; i <= 4; i++) {
+          const yv = (p.yMax / 4) * i;
+          const yy = mt + ph - (yv / p.yMax) * ph;
+          out += `<line x1="${p.x0}" y1="${yy}" x2="${p.x0 + p.pw}" y2="${yy}" stroke="#EFECE6" stroke-width="1"/>`;
+          out += `<text x="${p.x0 - 8}" y="${yy + 4}" text-anchor="end" fill="#334155" font-size="10.5">${fmtInt(yv)}</text>`;
+        }
+
+        const sy = y => mt + ph - (Math.min(p.yMax, Math.max(0, y)) / p.yMax) * ph;
+        const bw = 64;
+        [0,1,2].forEach(idx => {
+          const st = computeStats(idx, p.key);
+          const cx = p.x0 + (p.pw / 3) * idx + (p.pw / 6);
+          out += `<text x="${cx}" y="${mt + ph + 18}" text-anchor="middle" fill="#334155" font-size="11">${CMP_LABELS[idx]}</text>`;
+          if (!st.n) return;
+          const yMin = sy(st.min), yQ1 = sy(st.q1), yMed = sy(st.med), yQ3 = sy(st.q3), yMax = sy(st.max);
+          out += `<line x1="${cx}" y1="${yMax}" x2="${cx}" y2="${yQ3}" stroke="#334155" stroke-width="1.6"/>`;
+          out += `<line x1="${cx}" y1="${yQ1}" x2="${cx}" y2="${yMin}" stroke="#334155" stroke-width="1.6"/>`;
+          out += `<line x1="${cx - 14}" y1="${yMax}" x2="${cx + 14}" y2="${yMax}" stroke="#334155" stroke-width="1.6"/>`;
+          out += `<line x1="${cx - 14}" y1="${yMin}" x2="${cx + 14}" y2="${yMin}" stroke="#334155" stroke-width="1.6"/>`;
+          out += `<rect x="${cx - bw/2}" y="${yQ3}" width="${bw}" height="${Math.max(2, yQ1 - yQ3)}" rx="3" fill="${PAL_CMP[idx]}" fill-opacity="0.88" stroke="#1E293B" stroke-width="0.9" class="cursor-pointer"
+            onmousemove="showTip(event, '<strong>${p.title}</strong><br/>${CMP_LABELS[idx]} (n=${fmtInt(st.n)})<br/>Min: ${fmtInt(st.min)} · Q1: ${fmtInt(st.q1)}<br/><strong>Median: ${fmtInt(st.med)}</strong><br/>Q3: ${fmtInt(st.q3)} · Max: ${fmtInt(st.max)}')"
+            onmouseleave="hideTip()"/>`;
+          out += `<line x1="${cx - bw/2}" y1="${yMed}" x2="${cx + bw/2}" y2="${yMed}" stroke="#FFFFFF" stroke-width="2.6"/>`;
+        });
+      });
+
+      out += `<text x="${W/2}" y="${H - 12}" text-anchor="middle" fill="#1E293B" font-size="12" font-weight="700">Total Kampanye yang Pernah Diterima</text>`;
+      el.innerHTML = svgWrap(W, H, out);
+    }
+
+    // -------------------------------------------------------------------------
+    // PLOT 7: PB4 — 3 Faceted Scatter + OLS (Katalog, Situs Web, Toko Fisik)
+    // -------------------------------------------------------------------------
+    function renderPlotKanalSpending(elId, samp, def) {
+      const el = document.getElementById(elId);
+      if (samp.length < 2) { el.innerHTML = emptyHTML(); return; }
+      const panels = [
+        { name: "Katalog", idx: 11, col: "#D97724", x0: 70 },
+        { name: "Situs Web", idx: 10, col: "#2B6CB0", x0: 400 },
+        { name: "Toko Fisik", idx: 12, col: "#2A6F68", x0: 730 }
+      ];
+      const W = 1040, H = 340, pw = 285, mt = 48, mb = 50, ph = H - mt - mb, yHi = 2600;
+      let out = '';
+
+      panels.forEach(p => {
+        const pts = samp.map(r => ({ x: r[p.idx], y: r[6] }));
+        const xMax = Math.max(10, Math.ceil(Math.max(...pts.map(pt => pt.x)) / 5) * 5);
+        const reg = def ? EXACT_FULL.reg_kanal[p.name] : ols(pts);
+        const sx = x => p.x0 + (x / xMax) * pw;
+        const sy = y => mt + ph - (Math.min(yHi, Math.max(0, y)) / yHi) * ph;
+
+        out += `<rect x="${p.x0}" y="12" width="${pw}" height="28" rx="4" fill="#F5F0EA"/>`;
+        out += `<text x="${p.x0 + pw/2}" y="30" text-anchor="middle" fill="#4A152B" font-size="12" font-weight="700">${p.name} ${reg ? '(r = ' + fmtDec(reg.r, 3) + ')' : ''}</text>`;
+
+        for (let i = 0; i <= 4; i++) {
+          const yv = (yHi / 4) * i;
+          const yy = sy(yv);
+          out += `<line x1="${p.x0}" y1="${yy}" x2="${p.x0 + pw}" y2="${yy}" stroke="#EFECE6" stroke-width="1"/>`;
+          if (p.x0 === 70) out += `<text x="${p.x0 - 8}" y="${yy + 4}" text-anchor="end" fill="#334155" font-size="10.5">${fmtInt(yv)}</text>`;
+        }
+        for (let i = 0; i <= 3; i++) {
+          const xv = Math.round((xMax / 3) * i);
+          out += `<text x="${sx(xv)}" y="${mt + ph + 16}" text-anchor="middle" fill="#334155" font-size="10.5">${xv}</text>`;
+        }
+        pts.forEach(pt => {
+          out += `<circle cx="${sx(pt.x).toFixed(1)}" cy="${sy(pt.y).toFixed(1)}" r="3.4" fill="${p.col}" fill-opacity="0.32" class="cursor-pointer"
+            onmousemove="showTip(event, '<strong>${p.name}</strong><br/>Transaksi: ${pt.x}<br/>Belanja: ${fmtInt(pt.y)}')"
+            onmouseleave="hideTip()"/>`;
+        });
+        if (reg) {
+          const y1 = reg.intercept;
+          const y2 = reg.intercept + reg.slope * xMax;
+          out += `<line x1="${sx(0)}" y1="${sy(y1)}" x2="${sx(xMax)}" y2="${sy(y2)}" stroke="${p.col}" stroke-width="2.4"/>`;
+        }
+      });
+
+      out += `<text x="18" y="${mt + ph/2}" text-anchor="middle" fill="#1E293B" font-size="11.5" font-weight="700" transform="rotate(-90 18 ${mt + ph/2})">Total Belanja 2 Tahun</text>`;
+      out += `<text x="${W/2}" y="${H - 12}" text-anchor="middle" fill="#1E293B" font-size="11.5" font-weight="700">Jumlah Transaksi per Kanal</text>`;
+      el.innerHTML = svgWrap(W, H, out);
+    }
+
+    // -------------------------------------------------------------------------
+    // PLOT 8: PB4 — Kunjungan Web Bulanan vs Income + LOWESS Curve
+    // -------------------------------------------------------------------------
+    function renderPlotWebIncome(elId, samp, def) {
+      const el = document.getElementById(elId);
+      const pts = samp.filter(r => r[8] === 0);
+      if (pts.length < 2) { el.innerHTML = emptyHTML(); return; }
+      const W = 640, H = 315, ml = 66, mr = 20, mt = 18, mb = 48;
+      const pw = W - ml - mr, ph = H - mt - mb;
+      const xMax = 20, yMax = 115000;
+      const sx = x => ml + (Math.min(xMax, Math.max(0, x)) / xMax) * pw;
+      const sy = y => mt + ph - (Math.min(yMax, Math.max(0, y)) / yMax) * ph;
+      let out = '';
+
+      for (let i = 0; i <= 4; i++) {
+        const yv = (yMax / 4) * i;
+        const yy = sy(yv);
+        out += `<line x1="${ml}" y1="${yy}" x2="${ml + pw}" y2="${yy}" stroke="#EFECE6" stroke-width="1"/>`;
+        out += `<text x="${ml - 8}" y="${yy + 4}" text-anchor="end" fill="#334155" font-size="10.5">${fmtInt(yv)}</text>`;
+      }
+      for (let i = 0; i <= 4; i++) {
+        const xv = i * 5;
+        out += `<text x="${sx(xv)}" y="${mt + ph + 16}" text-anchor="middle" fill="#334155" font-size="10.5">${xv}</text>`;
+      }
+      out += `<text x="16" y="${mt + ph/2}" text-anchor="middle" fill="#1E293B" font-size="11.5" font-weight="700" transform="rotate(-90 16 ${mt + ph/2})">Pendapatan (Income)</text>`;
+      out += `<text x="${ml + pw/2}" y="${H - 10}" text-anchor="middle" fill="#1E293B" font-size="11.5" font-weight="700">Kunjungan Situs Web / Bulan</text>`;
+
+      // Deterministic jitter dots
+      pts.forEach((r, idx) => {
+        const jit = ((idx * 17) % 100 / 100 - 0.5) * 0.4;
+        out += `<circle cx="${sx(r[13] + jit).toFixed(1)}" cy="${sy(r[5]).toFixed(1)}" r="3.4" fill="#2A6F68" fill-opacity="0.34" class="cursor-pointer"
+          onmousemove="showTip(event, 'Kunjungan Web: ${r[13]}/bln<br/>Income: ${fmtInt(r[5])}')"
+          onmouseleave="hideTip()"/>`;
+      });
+
+      // LOWESS ribbon & line
+      const curve = EXACT_FULL.lowess_web_inc;
+      const hiPts = curve.map(c => `${sx(c[0]).toFixed(1)},${sy(c[3]).toFixed(1)}`).join(' ');
+      const loPts = [...curve].reverse().map(c => `${sx(c[0]).toFixed(1)},${sy(c[2]).toFixed(1)}`).join(' ');
+      out += `<polygon points="${hiPts} ${loPts}" fill="#F6E6C9" fill-opacity="0.65"/>`;
+      out += `<polyline points="${curve.map(c => `${sx(c[0]).toFixed(1)},${sy(c[1]).toFixed(1)}`).join(' ')}" fill="none" stroke="#6B1D3A" stroke-width="2.5"/>`;
+
+      el.innerHTML = svgWrap(W, H, out);
+    }
+
+    // -------------------------------------------------------------------------
+    // PLOT 9: PB4 — Komposisi Kanal Pembelian Utama per Segmen
+    // -------------------------------------------------------------------------
+    function renderPlotKanalSegmen(elId, grp) {
+      const el = document.getElementById(elId);
+      if (!grp.length) { el.innerHTML = emptyHTML(); return; }
+      const W = 680, H = 315, ml = 205, mr = 24, mt = 18, mb = 68;
+      const pw = W - ml - mr, ph = H - mt - mb;
+      let out = '';
+
+      for (let i = 0; i <= 4; i++) {
+        const x = ml + (pw * i) / 4;
+        out += `<line x1="${x}" y1="${mt}" x2="${x}" y2="${mt + ph}" stroke="#EFECE6" stroke-width="1"/>`;
+        out += `<text x="${x}" y="${mt + ph + 17}" text-anchor="middle" fill="#334155" font-size="11">${i * 25}%</text>`;
+      }
+      out += `<text x="${ml + pw/2}" y="${mt + ph + 36}" text-anchor="middle" fill="#1E293B" font-size="12" font-weight="700">Proporsi Pelanggan</text>`;
+
+      const rowH = ph / 4;
+      const barH = Math.min(36, rowH * 0.68);
+      for (let s = 0; s < 4; s++) {
+        const rs = grp.filter(r => r.seg === s);
+        const yCenter = mt + rowH * s + rowH / 2;
+        out += `<text x="${ml - 10}" y="${yCenter + 4}" text-anchor="end" fill="#334155" font-size="11.5" font-weight="500">${SEG[s]}</text>`;
+        const counts = [0,1,2,3].map(c => rs.filter(r => r.ch === c).reduce((a,r) => a + r.n, 0));
+        const tot = counts.reduce((a,b) => a + b, 0);
+        if (tot <= 0) continue;
+        let xCur = ml;
+        counts.forEach((cnt, ci) => {
+          const frac = cnt / tot;
+          const sw = frac * pw;
+          if (sw > 0.2) {
+            out += `<rect x="${xCur}" y="${yCenter - barH/2}" width="${sw}" height="${barH}" fill="${PAL_KANAL[ci]}" stroke="#FFFFFF" stroke-width="0.9" class="cursor-pointer hover:opacity-85"
+              onmousemove="showTip(event, '<strong>${SEG[s]}</strong><br/>Kanal: ${CH[ci]}<br/>Pelanggan: ${fmtInt(Math.round(cnt))} (${fmtPct(frac*100)})')"
+              onmouseleave="hideTip()"/>`;
+          }
+          xCur += sw;
+        });
+      }
+
+      const legY = H - 14;
+      const legItems = [[0, 145], [1, 245], [2, 330], [3, 430]];
+      legItems.forEach(([ci, lx]) => {
+        out += `<rect x="${lx}" y="${legY - 9}" width="12" height="12" rx="2" fill="${PAL_KANAL[ci]}"/>`;
+        out += `<text x="${lx + 16}" y="${legY + 1}" fill="#334155" font-size="11" font-weight="600">${CH[ci]}</text>`;
+      });
+      el.innerHTML = svgWrap(W, H, out);
+    }
+
+    // =========================================================================
+    // 3. DUAL-HANDLE RANGE SLIDER, FULLSCREEN MODAL & EVENTS
+    // =========================================================================
+    function initSlider() {
+      const track = document.getElementById('sliderTrack');
+      const fill = document.getElementById('sliderFill');
+      const tMin = document.getElementById('thumbMin');
+      const tMax = document.getElementById('thumbMax');
+      const pMin = document.getElementById('pillMin');
+      const pMax = document.getElementById('pillMax');
+
+      function updateSliderUI() {
+        const pctLo = ((state.incLo - INC_MIN) / (INC_MAX - INC_MIN)) * 100;
+        const pctHi = ((state.incHi - INC_MIN) / (INC_MAX - INC_MIN)) * 100;
+        fill.style.left = pctLo + '%';
+        fill.style.width = (pctHi - pctLo) + '%';
+        tMin.style.left = pctLo + '%';
+        tMax.style.left = pctHi + '%';
+        pMin.style.left = Math.max(8, Math.min(82, pctLo)) + '%';
+        pMax.style.left = Math.max(18, Math.min(92, pctHi)) + '%';
+        pMin.textContent = fmtInt(state.incLo);
+        pMax.textContent = fmtInt(state.incHi);
+      }
+
+      let active = null;
+      const move = (clientX) => {
+        if (!active) return;
+        const rect = track.getBoundingClientRect();
+        const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+        const val = Math.round((INC_MIN + ratio * (INC_MAX - INC_MIN)) / 1000) * 1000;
+        const clamped = Math.max(INC_MIN, Math.min(INC_MAX, val));
+        if (active === 'min') state.incLo = Math.min(clamped, state.incHi - 1000);
+        else state.incHi = Math.max(clamped, state.incLo + 1000);
+        updateSliderUI();
+        renderAll();
+      };
+
+      ['mousedown', 'touchstart'].forEach(ev => {
+        tMin.addEventListener(ev, (e) => { active = 'min'; e.preventDefault(); });
+        tMax.addEventListener(ev, (e) => { active = 'max'; e.preventDefault(); });
+      });
+      window.addEventListener('mousemove', e => move(e.clientX));
+      window.addEventListener('touchmove', e => { if (active) move(e.touches[0].clientX); });
+      window.addEventListener('mouseup', () => { active = null; });
+      window.addEventListener('touchend', () => { active = null; });
+
+      window._syncSliderUI = updateSliderUI;
+      updateSliderUI();
+    }
+
+    function openFullscreen(sourceId, title) {
+      document.getElementById('fsModalTitle').textContent = title;
+      document.getElementById('fsModalBody').innerHTML = document.getElementById(sourceId).innerHTML;
+      document.getElementById('fsModal').classList.add('open');
+    }
+    function closeFullscreen() {
+      document.getElementById('fsModal').classList.remove('open');
+    }
+
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') closeFullscreen();
+    });
+    document.getElementById('fsModal').addEventListener('click', e => {
+      if (e.target.id === 'fsModal') closeFullscreen();
+    });
+
+    document.addEventListener('DOMContentLoaded', () => {
+      initSlider();
+
+      // Sidebar collapse toggle
+      const sidebar = document.getElementById('sidebar');
+      const toggleBtn = document.getElementById('sidebarToggle');
+      toggleBtn.addEventListener('click', () => {
+        sidebar.classList.toggle('collapsed');
+        toggleBtn.textContent = sidebar.classList.contains('collapsed') ? '›' : '‹';
+      });
+
+      // Tabs
+      document.querySelectorAll('.nav-pill').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.nav-pill').forEach(b => b.classList.remove('active'));
+          document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+          btn.classList.add('active');
+          state.tab = btn.dataset.tab;
+          document.getElementById('tab-' + state.tab).classList.add('active');
+          renderAll();
+        });
+      });
+
+      // Dropdown filters
+      const map = { fSegmen: 'seg', fEdu: 'edu', fMarital: 'mar', fChildren: 'kid', fChannel: 'ch' };
+      Object.keys(map).forEach(id => {
+        document.getElementById(id).addEventListener('change', e => {
+          state[map[id]] = e.target.value;
+          renderAll();
+        });
+      });
+
+      // Reset Filter
+      document.getElementById('btnReset').addEventListener('click', () => {
+        state.seg = 'ALL'; state.edu = 'ALL'; state.mar = 'ALL'; state.kid = 'ALL'; state.ch = 'ALL';
+        state.incLo = INC_MIN; state.incHi = INC_MAX;
+        Object.keys(map).forEach(id => document.getElementById(id).value = 'ALL');
+        window._syncSliderUI();
+        renderAll();
+      });
+
+      renderAll();
+    });
+  </script>
+</body>
+</html>
